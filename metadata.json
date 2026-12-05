@@ -1,0 +1,6 @@
+{
+  "name": "BLOOP",
+  "description": "Minimalist black-and-white social photography platform for sharing visual stories, exploring monochrome art, and connecting with creators.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

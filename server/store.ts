@@ -1,4 +1,5 @@
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import type {
@@ -22,7 +23,7 @@ import type {
   VideoCategory,
   VideoItem,
   VideoStatus,
-} from '../src/types/bloop.ts';
+} from '../src/types/bloop';
 
 export interface StoredUser {
   id: string;
@@ -164,9 +165,28 @@ export interface BloopDatabase {
 
 const IS_SERVERLESS_FS = Boolean(process.env.VERCEL || process.env.AWS_LAMBDA_FUNCTION_NAME);
 const BUNDLED_DB_FILE = path.resolve(process.cwd(), 'data', 'bloop-db.json');
-export const DATA_DIR = IS_SERVERLESS_FS
-  ? path.resolve('/tmp', 'bloop-data')
-  : path.resolve(process.cwd(), 'data');
+
+function resolveWritableDataDir(): string {
+  if (!IS_SERVERLESS_FS) {
+    const localDir = path.resolve(process.cwd(), 'data');
+    try {
+      fs.mkdirSync(localDir, { recursive: true });
+      fs.accessSync(localDir, fs.constants.W_OK);
+      return localDir;
+    } catch {
+      // Fallback to tmp when workspace directory is read-only
+    }
+  }
+  const tmpDir = path.join(os.tmpdir(), 'bloop-data');
+  try {
+    fs.mkdirSync(tmpDir, { recursive: true });
+  } catch {
+    // Ignore if tmp creation fails
+  }
+  return tmpDir;
+}
+
+export const DATA_DIR = resolveWritableDataDir();
 export const UPLOAD_DIR = path.resolve(DATA_DIR, 'uploads');
 const DB_FILE = path.resolve(DATA_DIR, 'bloop-db.json');
 
@@ -1222,14 +1242,18 @@ class BloopStore {
   private writeQueue: Promise<void> = Promise.resolve();
 
   constructor() {
-    fs.mkdirSync(DATA_DIR, { recursive: true });
-    fs.mkdirSync(UPLOAD_DIR, { recursive: true });
+    try {
+      fs.mkdirSync(DATA_DIR, { recursive: true });
+      fs.mkdirSync(UPLOAD_DIR, { recursive: true });
+    } catch {
+      // Continue in-memory if filesystem is strictly non-writable
+    }
 
-    if (IS_SERVERLESS_FS && !fs.existsSync(DB_FILE) && fs.existsSync(BUNDLED_DB_FILE)) {
+    if (DATA_DIR !== path.resolve(process.cwd(), 'data') && !fs.existsSync(DB_FILE) && fs.existsSync(BUNDLED_DB_FILE)) {
       try {
         fs.copyFileSync(BUNDLED_DB_FILE, DB_FILE);
       } catch {
-        // Fallback to seeding cleanly in /tmp
+        // Fallback to seeding cleanly in tmp
       }
     }
 
@@ -1332,16 +1356,24 @@ class BloopStore {
   }
 
   private persistSync(): void {
-    const tmpFile = `${DB_FILE}.${crypto.randomUUID()}.tmp`;
-    fs.writeFileSync(tmpFile, JSON.stringify(this.data, null, 2), 'utf8');
-    fs.renameSync(tmpFile, DB_FILE);
+    try {
+      const tmpFile = `${DB_FILE}.${crypto.randomUUID()}.tmp`;
+      fs.writeFileSync(tmpFile, JSON.stringify(this.data, null, 2), 'utf8');
+      fs.renameSync(tmpFile, DB_FILE);
+    } catch {
+      // Keep running in-memory if disk persistence is unavailable
+    }
   }
 
   async persist(): Promise<void> {
     this.writeQueue = this.writeQueue.then(async () => {
-      const tmpFile = `${DB_FILE}.${crypto.randomUUID()}.tmp`;
-      await fs.promises.writeFile(tmpFile, JSON.stringify(this.data, null, 2), 'utf8');
-      await fs.promises.rename(tmpFile, DB_FILE);
+      try {
+        const tmpFile = `${DB_FILE}.${crypto.randomUUID()}.tmp`;
+        await fs.promises.writeFile(tmpFile, JSON.stringify(this.data, null, 2), 'utf8');
+        await fs.promises.rename(tmpFile, DB_FILE);
+      } catch {
+        // Keep running in-memory if disk persistence is unavailable
+      }
     });
     return this.writeQueue;
   }

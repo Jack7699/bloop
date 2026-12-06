@@ -1,7 +1,7 @@
 import express from 'express';
 import path from 'node:path';
 import { createServer as createViteServer } from 'vite';
-import { createBloopApp } from './server/app.ts';
+import { createBloopApp } from './server/app';
 
 const PORT = 3000;
 

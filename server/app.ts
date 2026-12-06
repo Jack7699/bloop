@@ -3,8 +3,8 @@ import type { Request, Response, NextFunction, Express } from 'express';
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
-import { hashPassword, signSessionToken, verifyPassword, verifySessionToken } from './auth.ts';
-import { store, UPLOAD_DIR, type NpcTier, type StoredUser } from './store.ts';
+import { hashPassword, signSessionToken, verifyPassword, verifySessionToken } from './auth';
+import { store, UPLOAD_DIR, type NpcTier, type StoredUser } from './store';
 import type {
   CommentPolicy,
   PostCategory,
@@ -13,7 +13,7 @@ import type {
   ThemeMode,
   VideoCategory,
   VideoStatus,
-} from '../src/types/bloop.ts';
+} from '../src/types/bloop';
 
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
 const MAX_VIDEO_BYTES = 14 * 1024 * 1024;
@@ -157,7 +157,11 @@ function requireAdmin(req: AuthenticatedRequest, res: Response, next: NextFuncti
 }
 
 export function createBloopApp(): Express {
-  fs.mkdirSync(VIDEO_UPLOAD_DIR, { recursive: true });
+  try {
+    fs.mkdirSync(VIDEO_UPLOAD_DIR, { recursive: true });
+  } catch {
+    // Ignore if upload dir cannot be created
+  }
   const app = express();
 
   app.use((_req, res, next) => {

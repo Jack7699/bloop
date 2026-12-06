@@ -1,6 +1,5 @@
 import { useCallback, useState } from 'react';
 import { AuthProvider, useAuth } from './context/AuthContext';
-import { AuthView } from './components/AuthView';
 import { Navigation, type NavTab } from './components/Navigation';
 import { HomeFeedView } from './components/HomeFeedView';
 import { ExploreView } from './components/ExploreView';
@@ -16,7 +15,7 @@ import { AdminLayout } from './components/admin/AdminLayout';
 import type { PostItem, UserPublic } from './types/bloop';
 
 function BloopShell() {
-  const { user } = useAuth();
+  const { user, initializing, initError, retrySession, platform } = useAuth();
   const [activeTab, setActiveTab] = useState<NavTab>('home');
   const [viewedUsername, setViewedUsername] = useState<string | null>(null);
   const [createOpen, setCreateOpen] = useState(false);
@@ -58,10 +57,33 @@ function BloopShell() {
 
   if (!user) {
     return (
-      <>
-        <AuthView />
+      <div className="min-h-screen bg-white dark:bg-[#050505] text-zinc-950 dark:text-zinc-50 flex items-center justify-center p-6">
+        <div className="w-full max-w-sm text-center space-y-5">
+          <div className="font-display text-3xl font-extrabold tracking-tight">
+            {platform.logoText || 'BLOOP'}
+          </div>
+          {initializing ? (
+            <div className="flex flex-col items-center gap-3">
+              <div className="w-6 h-6 rounded-full border-2 border-zinc-300 dark:border-zinc-700 border-t-zinc-950 dark:border-t-white animate-spin" />
+              <p className="text-xs text-zinc-500 dark:text-zinc-400">Opening your feed...</p>
+            </div>
+          ) : (
+            <div className="rounded-2xl border border-zinc-200 dark:border-zinc-800 p-5 space-y-4">
+              <p className="text-sm text-rose-600 dark:text-rose-400">
+                {initError || 'Unable to connect to the server.'}
+              </p>
+              <button
+                type="button"
+                onClick={() => void retrySession()}
+                className="w-full h-10 rounded-xl bg-zinc-950 dark:bg-white text-white dark:text-zinc-950 text-sm font-semibold hover:opacity-90 transition-opacity"
+              >
+                Retry
+              </button>
+            </div>
+          )}
+        </div>
         <Toast toast={toast} onDismiss={() => setToast(null)} />
-      </>
+      </div>
     );
   }
 

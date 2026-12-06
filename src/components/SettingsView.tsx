@@ -2,7 +2,6 @@ import React, { useEffect, useRef, useState } from 'react';
 import {
   Camera,
   CheckCircle2,
-  LogOut,
   Moon,
   ShieldAlert,
   ShieldBan,
@@ -19,7 +18,7 @@ interface SettingsViewProps {
 }
 
 export function SettingsView({ onNotify }: SettingsViewProps) {
-  const { user, theme, setTheme, updateSettings, logout } = useAuth();
+  const { user, theme, setTheme, updateSettings } = useAuth();
   const avatarInputRef = useRef<HTMLInputElement | null>(null);
 
   const [username, setUsername] = useState(user?.username ?? '');
@@ -153,15 +152,6 @@ export function SettingsView({ onNotify }: SettingsViewProps) {
             Manage your profile, visibility controls, blocked accounts, and community safety
           </p>
         </div>
-
-        <button
-          type="button"
-          onClick={logout}
-          className="px-4 py-2 rounded-xl border border-zinc-300 dark:border-zinc-700 text-xs font-semibold flex items-center gap-2 hover:bg-zinc-100 dark:hover:bg-zinc-900"
-        >
-          <LogOut className="w-3.5 h-3.5" />
-          <span>Sign Out</span>
-        </button>
       </div>
 
       {/* Section 1: Edit Profile */}

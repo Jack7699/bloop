@@ -14,20 +14,15 @@ const DEFAULT_PLATFORM: PlatformSettings = {
 
 interface AuthContextValue {
   user: AuthUser | null;
+  initializing: boolean;
+  initError: string | null;
   theme: ThemeMode;
   unreadCount: number;
   platform: PlatformSettings;
   setTheme: (theme: ThemeMode) => void;
   setPlatform: (settings: PlatformSettings) => void;
   refreshPlatform: () => Promise<void>;
-  login: (identifier: string, password: string) => Promise<void>;
-  register: (payload: {
-    username: string;
-    email: string;
-    displayName: string;
-    password: string;
-  }) => Promise<void>;
-  logout: () => void;
+  retrySession: () => Promise<void>;
   refreshUser: () => Promise<void>;
   refreshUnreadCount: () => Promise<void>;
   updateSettings: (payload: {
@@ -48,6 +43,8 @@ const AuthContext = createContext<AuthContextValue | null>(null);
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<AuthUser | null>(null);
+  const [initializing, setInitializing] = useState(true);
+  const [initError, setInitError] = useState<string | null>(null);
   const [theme, setThemeState] = useState<ThemeMode>('light');
   const [unreadCount, setUnreadCount] = useState(0);
   const [platform, setPlatformState] = useState<PlatformSettings>(DEFAULT_PLATFORM);
@@ -71,9 +68,25 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   }, []);
 
+  const retrySession = useCallback(async () => {
+    setInitializing(true);
+    setInitError(null);
+    try {
+      const res = await api.initSession();
+      setSessionToken(res.token);
+      setUser(res.user);
+      setThemeState(res.user.theme);
+    } catch (err) {
+      setInitError(err instanceof Error ? err.message : 'Unable to load account.');
+    } finally {
+      setInitializing(false);
+    }
+  }, []);
+
   useEffect(() => {
     void refreshPlatform();
-  }, [refreshPlatform]);
+    void retrySession();
+  }, [refreshPlatform, retrySession]);
 
   const setPlatform = useCallback((settings: PlatformSettings) => {
     setPlatformState(settings);
@@ -109,29 +122,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     [user]
   );
 
-  const login = useCallback(async (identifier: string, password: string) => {
-    const res = await api.login({ identifier, password });
-    setSessionToken(res.token);
-    setUser(res.user);
-    setThemeState(res.user.theme);
-  }, []);
-
-  const register = useCallback(
-    async (payload: { username: string; email: string; displayName: string; password: string }) => {
-      const res = await api.register(payload);
-      setSessionToken(res.token);
-      setUser(res.user);
-      setThemeState(res.user.theme);
-    },
-    []
-  );
-
-  const logout = useCallback(() => {
-    setSessionToken(null);
-    setUser(null);
-    setUnreadCount(0);
-  }, []);
-
   const refreshUser = useCallback(async () => {
     const res = await api.me();
     setUser(res.user);
@@ -154,15 +144,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     <AuthContext.Provider
       value={{
         user,
+        initializing,
+        initError,
         theme,
         unreadCount,
         platform,
         setTheme,
         setPlatform,
         refreshPlatform,
-        login,
-        register,
-        logout,
+        retrySession,
         refreshUser,
         refreshUnreadCount,
         updateSettings,

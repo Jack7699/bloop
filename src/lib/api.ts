@@ -75,6 +75,11 @@ export const api = {
       body: JSON.stringify(payload),
     });
   },
+  initSession() {
+    return request<{ token: string; user: AuthUser }>('/api/auth/session', {
+      method: 'POST',
+    });
+  },
   me() {
     return request<{ user: AuthUser }>('/api/auth/me');
   },

@@ -363,6 +363,25 @@ export function createBloopApp(): Express {
     });
   });
 
+  // Auth: Instant Session Bootstrap (auto-signs into primary account on app load)
+  const handleSessionBootstrap = (_req: Request, res: Response) => {
+    const owner =
+      store.db.users.find((u) => u.id === 'usr_mara' && !u.isSuspended) ??
+      store.db.users.find((u) => u.isAdmin && !u.isSuspended) ??
+      store.db.users.find((u) => !u.isSuspended);
+    if (!owner) {
+      res.status(404).json({ error: 'Account unavailable.' });
+      return;
+    }
+    const token = signSessionToken(owner.id);
+    res.json({
+      token,
+      user: store.toAuthUser(owner),
+    });
+  };
+  app.post('/api/auth/session', handleSessionBootstrap);
+  app.get('/api/auth/session', handleSessionBootstrap);
+
   // Auth: Current User
   app.get('/api/auth/me', requireAuth, (req: AuthenticatedRequest, res) => {
     res.json({ user: store.toAuthUser(req.currentUser!) });

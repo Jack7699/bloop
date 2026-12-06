@@ -1,5 +1,5 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
-import { createBloopApp } from '../server/app';
+import { createBloopApp } from './app';
 
 let appInstance: ReturnType<typeof createBloopApp> | null = null;
 

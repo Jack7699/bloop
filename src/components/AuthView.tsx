@@ -4,7 +4,7 @@ import { motion } from 'motion/react';
 import { useAuth } from '../context/AuthContext';
 
 export function AuthView() {
-  const { login, register, loginDemo, theme, setTheme, platform } = useAuth();
+  const { login, register, theme, setTheme, platform } = useAuth();
   const [mode, setMode] = useState<'login' | 'register'>('login');
   const [identifier, setIdentifier] = useState('');
   const [username, setUsername] = useState('');
@@ -26,18 +26,6 @@ export function AuthView() {
       }
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Authentication failed.');
-    } finally {
-      setSubmitting(false);
-    }
-  }
-
-  async function handleDemo() {
-    setError('');
-    setSubmitting(true);
-    try {
-      await loginDemo();
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Unable to start demo session.');
     } finally {
       setSubmitting(false);
     }
@@ -282,32 +270,6 @@ export function AuthView() {
                 <ArrowRight className="w-4 h-4" />
               </button>
             </form>
-
-            <div className="relative py-2">
-              <div className="absolute inset-0 flex items-center">
-                <div className="w-full border-t border-zinc-200 dark:border-zinc-800" />
-              </div>
-              <div className="relative flex justify-center text-xs">
-                <span className="bg-white dark:bg-[#050505] px-3 text-zinc-500 dark:text-zinc-400">
-                  Instant Preview
-                </span>
-              </div>
-            </div>
-
-            <button
-              type="button"
-              disabled={submitting}
-              onClick={handleDemo}
-              className="w-full h-11 px-4 rounded-xl border border-zinc-300 dark:border-zinc-700 hover:bg-zinc-50 dark:hover:bg-zinc-900 text-sm font-medium flex items-center justify-center gap-3 transition-colors"
-            >
-              <img
-                src="/src/assets/images/avatar_mara_1796510768151.jpg"
-                alt="Mara Lindqvist"
-                referrerPolicy="no-referrer"
-                className="w-6 h-6 rounded-full object-cover"
-              />
-              <span>Continue as Demo Creator (@mara.k)</span>
-            </button>
           </motion.div>
         </section>
       </main>

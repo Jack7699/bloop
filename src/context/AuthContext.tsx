@@ -27,11 +27,11 @@ interface AuthContextValue {
     displayName: string;
     password: string;
   }) => Promise<void>;
-  loginDemo: () => Promise<void>;
   logout: () => void;
   refreshUser: () => Promise<void>;
   refreshUnreadCount: () => Promise<void>;
   updateSettings: (payload: {
+    username?: string;
     displayName?: string;
     bio?: string;
     location?: string;
@@ -126,13 +126,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     []
   );
 
-  const loginDemo = useCallback(async () => {
-    const res = await api.loginDemo();
-    setSessionToken(res.token);
-    setUser(res.user);
-    setThemeState(res.user.theme);
-  }, []);
-
   const logout = useCallback(() => {
     setSessionToken(null);
     setUser(null);
@@ -169,7 +162,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         refreshPlatform,
         login,
         register,
-        loginDemo,
         logout,
         refreshUser,
         refreshUnreadCount,

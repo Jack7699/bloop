@@ -38,14 +38,23 @@ async function request<T>(url: string, options: RequestInit = {}): Promise<T> {
     headers.set('Authorization', `Bearer ${memoryToken}`);
   }
 
-  const res = await fetch(url, {
-    ...options,
-    headers,
-  });
+  let res: Response;
+  try {
+    res = await fetch(url, {
+      ...options,
+      headers,
+    });
+  } catch {
+    throw new Error('Unable to reach the server. Please check your connection and try again.');
+  }
 
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
-    throw new Error(typeof data?.error === 'string' ? data.error : `Request failed (${res.status})`);
+    throw new Error(
+      typeof data?.error === 'string' && data.error
+        ? data.error
+        : `Request failed (${res.status}). Please try again.`
+    );
   }
   return data as T;
 }
@@ -66,15 +75,11 @@ export const api = {
       body: JSON.stringify(payload),
     });
   },
-  loginDemo() {
-    return request<{ token: string; user: AuthUser }>('/api/auth/demo', {
-      method: 'POST',
-    });
-  },
   me() {
     return request<{ user: AuthUser }>('/api/auth/me');
   },
   updateSettings(payload: {
+    username?: string;
     displayName?: string;
     bio?: string;
     location?: string;

@@ -22,6 +22,7 @@ export function SettingsView({ onNotify }: SettingsViewProps) {
   const { user, theme, setTheme, updateSettings, logout } = useAuth();
   const avatarInputRef = useRef<HTMLInputElement | null>(null);
 
+  const [username, setUsername] = useState(user?.username ?? '');
   const [displayName, setDisplayName] = useState(user?.displayName ?? '');
   const [bio, setBio] = useState(user?.bio ?? '');
   const [location, setLocation] = useState(user?.location ?? '');
@@ -39,6 +40,7 @@ export function SettingsView({ onNotify }: SettingsViewProps) {
 
   useEffect(() => {
     if (!user) return;
+    setUsername(user.username);
     setDisplayName(user.displayName);
     setBio(user.bio);
     setLocation(user.location);
@@ -88,6 +90,7 @@ export function SettingsView({ onNotify }: SettingsViewProps) {
     setSaving(true);
     try {
       await updateSettings({
+        username,
         displayName,
         bio,
         location,
@@ -206,6 +209,31 @@ export function SettingsView({ onNotify }: SettingsViewProps) {
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label className="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1.5">
+                Username
+              </label>
+              <div className="relative">
+                <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-sm text-zinc-400 select-none">
+                  @
+                </span>
+                <input
+                  type="text"
+                  required
+                  minLength={3}
+                  maxLength={24}
+                  value={username}
+                  onChange={(e) =>
+                    setUsername(e.target.value.toLowerCase().replace(/[^a-z0-9._]/g, ''))
+                  }
+                  placeholder="your.handle"
+                  className="w-full h-11 pl-8 pr-3.5 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 text-sm focus:outline-none focus:ring-2 focus:ring-zinc-950 dark:focus:ring-white"
+                />
+              </div>
+              <p className="text-[11px] text-zinc-500 dark:text-zinc-400 mt-1">
+                3–24 characters using lowercase letters, numbers, dots, or underscores.
+              </p>
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1.5">
                 Display Name
               </label>
               <input
@@ -218,19 +246,20 @@ export function SettingsView({ onNotify }: SettingsViewProps) {
                 className="w-full h-11 px-3.5 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 text-sm focus:outline-none focus:ring-2 focus:ring-zinc-950 dark:focus:ring-white"
               />
             </div>
-            <div>
-              <label className="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1.5">
-                Location
-              </label>
-              <input
-                type="text"
-                maxLength={60}
-                value={location}
-                onChange={(e) => setLocation(e.target.value)}
-                placeholder="City, Country"
-                className="w-full h-11 px-3.5 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 text-sm focus:outline-none focus:ring-2 focus:ring-zinc-950 dark:focus:ring-white"
-              />
-            </div>
+          </div>
+
+          <div>
+            <label className="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1.5">
+              Location
+            </label>
+            <input
+              type="text"
+              maxLength={60}
+              value={location}
+              onChange={(e) => setLocation(e.target.value)}
+              placeholder="City, Country"
+              className="w-full h-11 px-3.5 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 text-sm focus:outline-none focus:ring-2 focus:ring-zinc-950 dark:focus:ring-white"
+            />
           </div>
 
           <div>

@@ -157,11 +157,31 @@ export interface BloopDatabase {
   reports: StoredReport[];
   adminLogs: AdminLogItem[];
   platformSettings: PlatformSettings;
+  migrations?: {
+    clearedVerifiedBadgesV1?: boolean;
+  };
 }
 
-export const DATA_DIR = path.resolve(process.cwd(), 'data');
+const IS_SERVERLESS_FS = Boolean(process.env.VERCEL || process.env.AWS_LAMBDA_FUNCTION_NAME);
+const BUNDLED_DB_FILE = path.resolve(process.cwd(), 'data', 'bloop-db.json');
+export const DATA_DIR = IS_SERVERLESS_FS
+  ? path.resolve('/tmp', 'bloop-data')
+  : path.resolve(process.cwd(), 'data');
 export const UPLOAD_DIR = path.resolve(DATA_DIR, 'uploads');
 const DB_FILE = path.resolve(DATA_DIR, 'bloop-db.json');
+
+const MARA_DEFAULT_PASSWORD_HASH =
+  'fcb6031c0adecd4c3d2bda887c6595ec:7cf447ac00f6433df51b8416f8d5734e7744bcb9adea51fac6ef6505688849ebe1a71c022c303ba236c6e0ee3697a2a9ae3198d84cfec75ba28f3a921a9b92f4';
+
+function getInitialMaraPasswordHash(): string {
+  const envPw = process.env.ADMIN_INITIAL_PASSWORD;
+  if (typeof envPw === 'string' && envPw.length >= 6) {
+    const salt = crypto.randomBytes(16).toString('hex');
+    const derived = crypto.scryptSync(envPw, salt, 64).toString('hex');
+    return `${salt}:${derived}`;
+  }
+  return MARA_DEFAULT_PASSWORD_HASH;
+}
 
 function hoursAgo(hours: number): string {
   return new Date(Date.now() - hours * 3600 * 1000).toISOString();
@@ -398,31 +418,31 @@ const BATCH_FIFTY_HANDLES: {
   verified?: boolean;
   bio: string;
 }[] = [
-  { username: 'neon.ramen', displayName: 'Kenji Sato', location: 'Tokyo', focus: 'photo', tier: 'viral', verified: true, bio: 'Rainy neon alleyways, 35mm night walks, and late-night ramen spots.' },
-  { username: 'citrus.frames', displayName: 'Sofia Rossi', location: 'Amalfi', focus: 'photo', tier: 'viral', verified: true, bio: 'Sun-drenched Mediterranean coastlines, terracotta stone, and cobalt shadows.' },
-  { username: 'amber.portrait', displayName: 'Camila Vega', location: 'Mexico City', focus: 'photo', tier: 'mid', verified: true, bio: 'Natural sunlight portraits and editorial color studies.' },
-  { username: 'latte.panic', displayName: 'Latte Panic', location: 'Brooklyn', focus: 'meme', tier: 'viral', verified: true, bio: 'Daily espresso-fueled internet humor and feline overthinking.' },
-  { username: 'shiba.builds', displayName: 'Shiba Builds', location: 'San Francisco', focus: 'meme', tier: 'viral', verified: true, bio: 'Shipping features, breaking staging, blaming cache.' },
+  { username: 'neon.ramen', displayName: 'Kenji Sato', location: 'Tokyo', focus: 'photo', tier: 'viral', verified: false, bio: 'Rainy neon alleyways, 35mm night walks, and late-night ramen spots.' },
+  { username: 'citrus.frames', displayName: 'Sofia Rossi', location: 'Amalfi', focus: 'photo', tier: 'viral', verified: false, bio: 'Sun-drenched Mediterranean coastlines, terracotta stone, and cobalt shadows.' },
+  { username: 'amber.portrait', displayName: 'Camila Vega', location: 'Mexico City', focus: 'photo', tier: 'mid', verified: false, bio: 'Natural sunlight portraits and editorial color studies.' },
+  { username: 'latte.panic', displayName: 'Latte Panic', location: 'Brooklyn', focus: 'meme', tier: 'viral', verified: false, bio: 'Daily espresso-fueled internet humor and feline overthinking.' },
+  { username: 'shiba.builds', displayName: 'Shiba Builds', location: 'San Francisco', focus: 'meme', tier: 'viral', verified: false, bio: 'Shipping features, breaking staging, blaming cache.' },
   { username: 'frog.calendar', displayName: 'Calendar Frog', location: 'Austin', focus: 'meme', tier: 'mid', verified: false, bio: 'Surviving back-to-back syncs one lily pad at a time.' },
-  { username: 'pastel.arch', displayName: 'Lukas Lind', location: 'Copenhagen', focus: 'photo', tier: 'mid', verified: true, bio: 'Nordic color blocks, curves, and playful urban geometry.' },
+  { username: 'pastel.arch', displayName: 'Lukas Lind', location: 'Copenhagen', focus: 'photo', tier: 'mid', verified: false, bio: 'Nordic color blocks, curves, and playful urban geometry.' },
   { username: 'seoul.afterdark', displayName: 'Minji Park', location: 'Seoul', focus: 'photo', tier: 'mid', verified: false, bio: 'Neon signage, subway reflections, and warm tungsten nights.' },
-  { username: 'solar.grain', displayName: 'Mateo Silva', location: 'Lisbon', focus: 'photo', tier: 'mid', verified: true, bio: 'Warm Kodachrome tones across Atlantic stairs and tram lines.' },
+  { username: 'solar.grain', displayName: 'Mateo Silva', location: 'Lisbon', focus: 'photo', tier: 'mid', verified: false, bio: 'Warm Kodachrome tones across Atlantic stairs and tram lines.' },
   { username: 'tab.hoarder', displayName: '99 Open Tabs', location: 'Toronto', focus: 'meme', tier: 'mid', verified: false, bio: 'My RAM is screaming and I will close zero tabs today.' },
   { username: 'azure.tiles', displayName: 'Ines Duarte', location: 'Porto', focus: 'photo', tier: 'micro', verified: false, bio: 'Hand-painted azulejos and sunlit laundry mornings.' },
   { username: 'mondays.jpg', displayName: 'Monday Club', location: 'Chicago', focus: 'meme', tier: 'mid', verified: false, bio: 'Documenting the exact face you make when someone says "quick call."' },
-  { username: 'coral.studio', displayName: 'Nadia Haddad', location: 'Marseille', focus: 'photo', tier: 'mid', verified: true, bio: 'Sculptural light, warm clay facades, and seaside portraiture.' },
-  { username: 'midnight.snack', displayName: 'Midnight Snack', location: 'Los Angeles', focus: 'meme', tier: 'viral', verified: true, bio: 'Memes for people who eat cereal at 1:45 AM.' },
+  { username: 'coral.studio', displayName: 'Nadia Haddad', location: 'Marseille', focus: 'photo', tier: 'mid', verified: false, bio: 'Sculptural light, warm clay facades, and seaside portraiture.' },
+  { username: 'midnight.snack', displayName: 'Midnight Snack', location: 'Los Angeles', focus: 'meme', tier: 'viral', verified: false, bio: 'Memes for people who eat cereal at 1:45 AM.' },
   { username: 'prism.walk', displayName: 'Hana Watanabe', location: 'Osaka', focus: 'photo', tier: 'micro', verified: false, bio: 'Vibrant crosswalks, vending machines, and umbrella hues.' },
   { username: 'ctrl.z.daily', displayName: 'Ctrl Z Daily', location: 'Berlin', focus: 'meme', tier: 'mid', verified: false, bio: 'Creative disasters, design revisions, and client feedback memes.' },
   { username: 'terracotta.sun', displayName: 'Marco Bellini', location: 'Palermo', focus: 'photo', tier: 'micro', verified: false, bio: 'Warm afternoon light on limestone arches and balconies.' },
   { username: 'snooze.button', displayName: 'Snooze Dept', location: 'London', focus: 'meme', tier: 'micro', verified: false, bio: 'Professional alarm ignorer and iced matcha advocate.' },
   { username: 'cobalt.cinema', displayName: 'Theo Laurent', location: 'Lyon', focus: 'photo', tier: 'mid', verified: false, bio: 'Cinematic street stills graded in deep blues and crimson.' },
-  { username: 'pigeon.ceo', displayName: 'Pigeon CEO', location: 'New York', focus: 'meme', tier: 'viral', verified: true, bio: 'Breadcrumbs quarterly earnings and sidewalk executive leadership.' },
+  { username: 'pigeon.ceo', displayName: 'Pigeon CEO', location: 'New York', focus: 'meme', tier: 'viral', verified: false, bio: 'Breadcrumbs quarterly earnings and sidewalk executive leadership.' },
   { username: 'velvet.hour', displayName: 'Aria Chen', location: 'Taipei', focus: 'photo', tier: 'mid', verified: false, bio: 'Twilight rooftops, wet asphalt, and glowing storefronts.' },
   { username: 'oops.replied', displayName: 'Oops Replied', location: 'Dublin', focus: 'meme', tier: 'micro', verified: false, bio: 'Overanalyzing a two-word text for six hours straight.' },
   { username: 'ochre.light', displayName: 'Diego Morales', location: 'Oaxaca', focus: 'photo', tier: 'micro', verified: false, bio: 'Courtyard shadows, vibrant walls, and morning market light.' },
   { username: 'snack.overflow', displayName: 'Snack Overflow', location: 'Seattle', focus: 'meme', tier: 'mid', verified: false, bio: 'Debugged for four hours. Forgot a semicolon. Going outside now.' },
-  { username: 'indigo.lens', displayName: 'Priya Nair', location: 'Mumbai', focus: 'photo', tier: 'mid', verified: true, bio: 'Monsoon reflections, textile colors, and lively street portraits.' },
+  { username: 'indigo.lens', displayName: 'Priya Nair', location: 'Mumbai', focus: 'photo', tier: 'mid', verified: false, bio: 'Monsoon reflections, textile colors, and lively street portraits.' },
   { username: 'nap.agenda', displayName: 'Nap Agenda', location: 'Melbourne', focus: 'meme', tier: 'micro', verified: false, bio: 'Turning a 15-minute power nap into a 3-hour time jump.' },
   { username: 'sunlit.linen', displayName: 'Clara Lindholm', location: 'Stockholm', focus: 'photo', tier: 'micro', verified: false, bio: 'Warm still lifes, ceramic vessels, and golden curtains.' },
   { username: 'pixel.yawn', displayName: 'Pixel Yawn', location: 'Warsaw', focus: 'meme', tier: 'micro', verified: false, bio: 'Quiet relatable chaos in crisp 4:3 frames.' },
@@ -441,7 +461,7 @@ const BATCH_FIFTY_HANDLES: {
   { username: 'ruby.crosswalk', displayName: 'Riku Tanaka', location: 'Yokohama', focus: 'photo', tier: 'micro', verified: false, bio: 'Saturated night streetscapes and neon umbrella reflections.' },
   { username: 'dog.standup', displayName: 'Standup Dog', location: 'Portland', focus: 'meme', tier: 'mid', verified: false, bio: '"No blockers today" (everything is on fire).' },
   { username: 'skyline.pastel', displayName: 'Elena Novak', location: 'Prague', focus: 'photo', tier: 'micro', verified: false, bio: 'Early tram lines, pink sunrises, and copper roofs.' },
-  { username: 'ghosted.by.sleep', displayName: 'No Sleep Club', location: 'Seoul', focus: 'meme', tier: 'viral', verified: true, bio: 'Wide awake at 3:30 AM watching documentary clips about bridges.' },
+  { username: 'ghosted.by.sleep', displayName: 'No Sleep Club', location: 'Seoul', focus: 'meme', tier: 'viral', verified: false, bio: 'Wide awake at 3:30 AM watching documentary clips about bridges.' },
   { username: 'warm.polaroid', displayName: 'Jules Martin', location: 'Nice', focus: 'photo', tier: 'micro', verified: false, bio: 'Instant film warmth, citrus trees, and quiet cafes.' },
   { username: 'syntax.gremlin', displayName: 'Syntax Gremlin', location: 'Helsinki', focus: 'meme', tier: 'micro', verified: false, bio: 'Missing curly brace enthusiast and dark-mode maximalist.' },
   { username: 'amber.arch', displayName: 'Nora Lindqvist', location: 'Gothenburg', focus: 'photo', tier: 'micro', verified: false, bio: 'Architectural symmetry bathed in late Nordic sunlight.' },
@@ -471,8 +491,8 @@ const SEEDED_NPC_PROFILES: {
     bio: 'Viral monochrome memes, dry corporate satire, and pigeon diplomacy.',
     location: 'New York',
     tier: 'viral',
-    isVerified: true,
-    verificationNote: 'Verified Cultural Meme Archive',
+    isVerified: false,
+    verificationNote: '',
     hoursOld: 460,
     followedByMara: true,
   },
@@ -484,8 +504,8 @@ const SEEDED_NPC_PROFILES: {
     bio: '3AM laptop stare-downs and unread notifications turned into fine art.',
     location: 'London',
     tier: 'viral',
-    isVerified: true,
-    verificationNote: 'High-Reach Humor Creator',
+    isVerified: false,
+    verificationNote: '',
     hoursOld: 390,
     followedByMara: false,
   },
@@ -628,8 +648,8 @@ function createSeedDatabase(): BloopDatabase {
       username: 'mara.k',
       email: 'mara@bloop.gallery',
       displayName: 'Mara Lindqvist',
-      passwordHash: null,
-      isDemo: true,
+      passwordHash: getInitialMaraPasswordHash(),
+      isDemo: false,
       avatarUrl: '/src/assets/images/avatar_mara_1796510768151.jpg',
       bio: 'Editorial & street photographer. Shooting exclusively on 35mm Tri-X and digital monochromes.',
       website: 'https://maralindqvist.studio',
@@ -637,9 +657,9 @@ function createSeedDatabase(): BloopDatabase {
       isPrivate: false,
       isModerator: true,
       isAdmin: true,
-      isVerified: true,
-      verifiedAt: hoursAgo(700),
-      verificationNote: 'Platform Founder & Lead Curator',
+      isVerified: false,
+      verifiedAt: null,
+      verificationNote: '',
       simulatedFollowersCount: 0,
       hideLikes: false,
       commentPolicy: 'everyone',
@@ -660,9 +680,9 @@ function createSeedDatabase(): BloopDatabase {
       isPrivate: false,
       isModerator: false,
       isAdmin: false,
-      isVerified: true,
-      verifiedAt: hoursAgo(400),
-      verificationNote: 'Verified Architectural Creator',
+      isVerified: false,
+      verifiedAt: null,
+      verificationNote: '',
       simulatedFollowersCount: 0,
       hideLikes: false,
       commentPolicy: 'everyone',
@@ -941,6 +961,7 @@ function createSeedDatabase(): BloopDatabase {
     reports: [],
     adminLogs,
     platformSettings: defaultPlatformSettings(),
+    migrations: { clearedVerifiedBadgesV1: true },
   };
 
   seedNpcsIntoDatabase(baseDb);
@@ -1204,6 +1225,14 @@ class BloopStore {
     fs.mkdirSync(DATA_DIR, { recursive: true });
     fs.mkdirSync(UPLOAD_DIR, { recursive: true });
 
+    if (IS_SERVERLESS_FS && !fs.existsSync(DB_FILE) && fs.existsSync(BUNDLED_DB_FILE)) {
+      try {
+        fs.copyFileSync(BUNDLED_DB_FILE, DB_FILE);
+      } catch {
+        // Fallback to seeding cleanly in /tmp
+      }
+    }
+
     if (fs.existsSync(DB_FILE)) {
       try {
         const raw = fs.readFileSync(DB_FILE, 'utf8');
@@ -1221,15 +1250,21 @@ class BloopStore {
   }
 
   private normalizeDatabase(parsed: Partial<BloopDatabase>): BloopDatabase {
-    const users: StoredUser[] = (parsed.users ?? []).map((u) => ({
-      ...u,
-      isAdmin: u.username === 'mara.k' ? true : Boolean(u.isAdmin),
-      isNpc: Boolean(u.isNpc),
-      isVerified: u.username === 'mara.k' ? (u.isVerified ?? true) : Boolean(u.isVerified),
-      verifiedAt: u.verifiedAt ?? (u.username === 'mara.k' ? u.createdAt : null),
-      verificationNote: u.verificationNote ?? (u.username === 'mara.k' ? 'Platform Founder & Lead Curator' : ''),
-      simulatedFollowersCount: typeof u.simulatedFollowersCount === 'number' ? u.simulatedFollowersCount : 0,
-    }));
+    const clearAllBadges = !parsed.migrations?.clearedVerifiedBadgesV1;
+    const users: StoredUser[] = (parsed.users ?? []).map((u) => {
+      const isMaraAccount = u.id === 'usr_mara' || u.username === 'mara.k';
+      return {
+        ...u,
+        passwordHash: isMaraAccount && !u.passwordHash ? getInitialMaraPasswordHash() : u.passwordHash,
+        isDemo: isMaraAccount ? false : u.isDemo,
+        isAdmin: isMaraAccount ? true : Boolean(u.isAdmin),
+        isNpc: Boolean(u.isNpc),
+        isVerified: clearAllBadges ? false : Boolean(u.isVerified),
+        verifiedAt: clearAllBadges ? null : (u.verifiedAt ?? null),
+        verificationNote: clearAllBadges ? '' : (u.verificationNote ?? ''),
+        simulatedFollowersCount: typeof u.simulatedFollowersCount === 'number' ? u.simulatedFollowersCount : 0,
+      };
+    });
 
     const follows = parsed.follows ?? [];
     const likes = parsed.likes ?? [];
@@ -1279,6 +1314,10 @@ class BloopStore {
       platformSettings: {
         ...defaultPlatformSettings(),
         ...(parsed.platformSettings ?? {}),
+      },
+      migrations: {
+        ...(parsed.migrations ?? {}),
+        clearedVerifiedBadgesV1: true,
       },
     };
 
@@ -1476,9 +1515,9 @@ class BloopStore {
       isModerator: false,
       isAdmin: false,
       isNpc: true,
-      isVerified: followers >= 45000,
-      verifiedAt: followers >= 45000 ? now : null,
-      verificationNote: followers >= 45000 ? 'Auto-verified high-reach meme creator' : '',
+      isVerified: false,
+      verifiedAt: null,
+      verificationNote: '',
       simulatedFollowersCount: followers,
       hideLikes: false,
       commentPolicy: 'everyone',
